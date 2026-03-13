@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WiFi Şifresi</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --cream: #F5F0E8;
+    --dark: #1A1714;
+    --warm: #C8A96E;
+    --accent: #8B6914;
+    --muted: #9A8F82;
+    --card: #FFFFFF;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--cream);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    background-image: 
+      radial-gradient(circle at 20% 20%, rgba(200,169,110,0.12) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(139,105,20,0.08) 0%, transparent 50%);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 420px;
+    padding: 24px;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .label-top {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .title {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 900;
+    color: var(--dark);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .title span {
+    color: var(--warm);
+  }
+
+  .subtitle {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 36px 32px;
+    box-shadow: 
+      0 2px 4px rgba(26,23,20,0.04),
+      0 12px 40px rgba(26,23,20,0.10),
+      inset 0 1px 0 rgba(255,255,255,0.8);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--warm), var(--accent), var(--warm));
+  }
+
+  /* Date badge */
+  .date-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 28px;
+    padding: 8px 14px;
+    background: var(--cream);
+    border-radius: 30px;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .date-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--warm);
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .date-text {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* Network name */
+  .network-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .field-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .network-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--dark);
+    text-align: center;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(26,23,20,0.08);
+  }
+
+  /* Password area */
+  .password-section {
+    margin-bottom: 28px;
+  }
+
+  .password-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .password-box {
+    background: var(--cream);
+    border-radius: 12px;
+    padding: 16px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .password-text {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--dark);
+    letter-spacing: 2px;
+    filter: blur(6px);
+    transition: filter 0.4s ease;
+    user-select: none;
+    word-break: break-all;
+  }
+
+  .password-text.revealed {
+    filter: blur(0);
+    user-select: text;
+  }
+
+  /* QR Section */
+  .qr-section {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(26,23,20,0.08);
+    animation: expandIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  @keyframes expandIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .qr-section.visible { display: flex; }
+
+  .qr-wrapper {
+    background: white;
+    padding: 16px;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(26,23,20,0.12);
+    position: relative;
+  }
+
+  .qr-wrapper::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 18px;
+    border: 2px solid var(--warm);
+    opacity: 0.4;
+  }
+
+  #qrcode canvas, #qrcode img {
+    display: block;
+    border-radius: 4px;
+  }
+
+  .qr-hint {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+    transition: all 0.2s ease;
+  }
+
+  .btn-primary {
+    background: var(--dark);
+    color: var(--cream);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(139,105,20,0.3);
+  }
+
+  .btn-secondary {
+    background: var(--cream);
+    color: var(--dark);
+    border: 1.5px solid rgba(26,23,20,0.12);
+  }
+
+  .btn-secondary:hover {
+    background: var(--warm);
+    color: white;
+    border-color: var(--warm);
+    transform: translateY(-1px);
+  }
+
+  /* Copy toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--dark);
+    color: var(--cream);
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Wifi icon decoration */
+  .wifi-deco {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    opacity: 0.06;
+    font-size: 60px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="label-top">Günün Bağlantısı</div>
+    <div class="title">WiFi <span>Şifresi</span></div>
+    <div class="subtitle">Beyaz Oda · Apartman 27</div>
+  </div>
+
+  <div class="card">
+    <div class="wifi-deco">📶</div>
+
+    <div class="date-badge">
+      <div class="date-dot"></div>
+      <div class="date-text" id="todayDate"></div>
+    </div>
+
+    <div class="field-label" style="text-align:center; margin-bottom:8px;">Ağ Adı</div>
+    <div class="network-name">BeyazodaUP</div>
+
+    <div class="password-section">
+      <div class="password-label">
+        <span>Şifre</span>
+        <span id="revealStatus">— gizli</span>
+      </div>
+      <div class="password-box">
+        <div class="password-text" id="passwordText">apartman27</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="toggleReveal()" id="revealBtn">
+        🔓 Şifreyi Gör
+      </button>
+      <button class="btn btn-secondary" onclick="copyPassword()">
+        📋 Kopyala
+      </button>
+    </div>
+
+    <div class="qr-section" id="qrSection">
+      <div class="field-label" style="margin-top:4px;">QR ile Bağlan</div>
+      <div class="qr-wrapper">
+        <div id="qrcode"></div>
+      </div>
+      <div class="qr-hint">Kameranı QR koduna tut</div>
+    </div>
+
+    <div class="btn-row" style="margin-top: 12px;">
+      <button class="btn btn-secondary" onclick="toggleQR()" id="qrBtn" style="flex:1;">
+        📷 QR Kodu Göster
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Şifre kopyalandı!</div>
+
+<script>
+  const SSID = "BeyazodaUP";
+  const PASS = "apartman27";
+
+  // Date
+  const days = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  const months = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  const now = new Date();
+  document.getElementById('todayDate').textContent = 
+    `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+  // QR Code
+  let qrGenerated = false;
+  function generateQR() {
+    if (qrGenerated) return;
+    const wifiString = `WIFI:T:WPA;S:${SSID};P:${PASS};;`;
+    new QRCode(document.getElementById("qrcode"), {
+      text: wifiString,
+      width: 200,
+      height: 200,
+      colorDark: "#1A1714",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    qrGenerated = true;
+  }
+
+  // Reveal password
+  let revealed = false;
+  function toggleReveal() {
+    revealed = !revealed;
+    const pw = document.getElementById('passwordText');
+    const btn = document.getElementById('revealBtn');
+    const status = document.getElementById('revealStatus');
+    if (revealed) {
+      pw.classList.add('revealed');
+      btn.textContent = '🔒 Şifreyi Gizle';
+      status.textContent = '— görünür';
+    } else {
+      pw.classList.remove('revealed');
+      btn.textContent = '🔓 Şifreyi Gör';
+      status.textContent = '— gizli';
+    }
+  }
+
+  // Toggle QR
+  let qrVisible = false;
+  function toggleQR() {
+    qrVisible = !qrVisible;
+    const section = document.getElementById('qrSection');
+    const btn = document.getElementById('qrBtn');
+    if (qrVisible) {
+      generateQR();
+      section.classList.add('visible');
+      btn.textContent = '✕ QR Kodu Kapat';
+    } else {
+      section.classList.remove('visible');
+      btn.textContent = '📷 QR Kodu Göster';
+    }
+  }
+
+  // Copy
+  function copyPassword() {
+    navigator.clipboard.writeText(PASS).then(() => {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    });
+  }
+</script>
+</body>
+</html>
